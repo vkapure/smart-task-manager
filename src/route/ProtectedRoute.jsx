@@ -24,8 +24,10 @@ function ProtectedRoute() {
     );
   }
   if (!user) {
-    // PublicRoute sends the user back to this page after logging in.
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    // PublicRoute sends the user back to this page after logging in, unless
+    // they chose to log out.
+    const from = status === "logged-out" ? undefined : location;
+    return <Navigate to="/login" replace state={{ from }} />;
   }
   return <Outlet />;
 }

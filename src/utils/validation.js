@@ -39,3 +39,13 @@ export const taskSchema = z.object({
   status: z.enum(Object.keys(STATUS_LABELS)),
   dueDate: z.string(),
 });
+
+export const profileSchema = z.object({ name, email });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password"),
+    newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine(passwordsMatch, passwordsMatchError);
