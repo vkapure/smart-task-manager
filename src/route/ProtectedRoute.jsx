@@ -14,7 +14,7 @@ function ProtectedRoute() {
   if (status === "error") {
     return (
       <LoadError
-        message="Can't reach the server, so your account couldn't be loaded."
+        message="Your account couldn't be loaded. Please try again."
         onRetry={retry}
       >
         <Button variant="outline" onClick={logout}>
