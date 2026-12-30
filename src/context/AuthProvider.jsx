@@ -1,24 +1,82 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  clearToken,
+  getToken,
+  onUnauthorized,
+  setToken,
+} from "@/services/apiClient";
+import * as authService from "@/services/authService";
 import { AuthContext } from "./AuthContext";
 
 function AuthProvider({ children }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return localStorage.getItem("isAuthenticated") === "true";
-  });
+  const [user, setUser] = useState(null);
+  // "loading" while a saved session is restored, "error" if that failed
+  const [status, setStatus] = useState(() => (getToken() ? "loading" : "ready"));
 
-  function login() {
-    localStorage.setItem("isAuthenticated", "true");
-    setIsAuthenticated(true);
-  }
-  function logout() {
-    localStorage.removeItem("isAuthenticated");
-    setIsAuthenticated(false);
-  }
-  return (
-    <AuthContext.Provider value={{ isAuthenticated, login, logout }}>
-      {children}
-    </AuthContext.Provider>
+  const logout = useCallback(() => {
+    clearToken();
+    setUser(null);
+    setStatus("ready");
+  }, []);
+
+  useEffect(() => {
+    onUnauthorized(logout);
+  }, [logout]);
+
+  // Loads the account that the saved token belongs to.
+  useEffect(() => {
+    if (status !== "loading") {
+      return;
+    }
+
+    let ignore = false; // set if the user logs out before the answer arrives
+    authService.getCurrentUser().then(
+      (currentUser) => {
+        if (!ignore) {
+          setUser(currentUser);
+          setStatus("ready");
+        }
+      },
+      (error) => {
+        // An expired session (401) was already logged out by onUnauthorized.
+        if (!ignore && error.status !== 401) {
+          setStatus("error");
+        }
+      },
+    );
+    return () => {
+      ignore = true;
+    };
+  }, [status]);
+
+  const retry = useCallback(() => setStatus("loading"), []);
+
+  const login = useCallback(async (credentials) => {
+    const { access_token } = await authService.login(credentials);
+    setToken(access_token);
+    try {
+      setUser(await authService.getCurrentUser());
+      setStatus("ready");
+    } catch (error) {
+      clearToken();
+      throw error;
+    }
+  }, []);
+
+  const signup = useCallback(
+    async (values) => {
+      await authService.signup(values);
+      await login(values);
+    },
+    [login],
   );
+
+  const value = useMemo(
+    () => ({ user, status, login, signup, logout, retry }),
+    [user, status, login, signup, logout, retry],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export default AuthProvider;

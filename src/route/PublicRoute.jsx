@@ -1,11 +1,16 @@
-import { useContext } from "react";
-import { AuthContext } from "@/context/AuthContext";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import PageLoader from "@/component/PageLoader";
+import { useAuth } from "@/hooks/useAuth";
 
 function PublicRoute() {
-  const { isAuthenticated } = useContext(AuthContext);
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+  const { user, status } = useAuth();
+  const location = useLocation();
+
+  if (status === "loading") {
+    return <PageLoader />;
+  }
+  if (user) {
+    return <Navigate to={location.state?.from ?? "/dashboard"} replace />;
   }
   return <Outlet />;
 }

@@ -1,7 +1,5 @@
-import { useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LogOut, Settings } from "lucide-react";
-import { AuthContext } from "@/context/AuthContext";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -9,12 +7,23 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/hooks/useAuth";
 import Logo from "./Logo";
 import MobileNav from "./MobileNav";
 import ThemeToggle from "./ThemeToggle";
 
+// "Test User" becomes "TU"
+function getInitials(name) {
+  const words = name.trim().split(/\s+/);
+  return words
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+}
+
 function Header() {
-  const { logout } = useContext(AuthContext);
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   return (
@@ -29,15 +38,17 @@ function Header() {
 
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label="Account menu for Test User"
+          aria-label={`Account menu for ${user.name}`}
           className="flex cursor-pointer items-center gap-3 rounded-lg p-1.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <Avatar>
-            <AvatarFallback>TU</AvatarFallback>
+            <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
           </Avatar>
-          <div className="hidden text-left sm:block">
-            <p className="text-sm font-medium">Test User</p>
-            <p className="text-xs text-muted-foreground">test@example.com</p>
+          <div className="hidden max-w-48 text-left sm:block">
+            <p className="truncate text-sm font-medium">{user.name}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {user.email}
+            </p>
           </div>
         </DropdownMenuTrigger>
 
