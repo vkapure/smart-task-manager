@@ -11,9 +11,8 @@ function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route element={<PublicRoute />}>
-          {" "}
           <Route path="/login" element={<Login />} />
         </Route>
 

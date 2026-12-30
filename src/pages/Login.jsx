@@ -53,7 +53,7 @@ const Login = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100">
+    <div className="flex min-h-svh items-center justify-center bg-muted p-4">
       <Card className="w-full max-w-sm">
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardHeader>
@@ -69,7 +69,7 @@ const Login = () => {
             <div className="flex flex-col gap-6">
               <div className="grid gap-2">
                 {loginError && (
-                  <p className="text-sm text-red-500">{loginError}</p>
+                  <p className="text-sm text-destructive">{loginError}</p>
                 )}
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -79,7 +79,7 @@ const Login = () => {
                   {...register("email")}
                 />
                 {errors.email && (
-                  <p className="text-sm text-red-500">{errors.email.message}</p>
+                  <p className="text-sm text-destructive">{errors.email.message}</p>
                 )}
               </div>
               <div className="grid gap-2">
@@ -98,7 +98,7 @@ const Login = () => {
                   {...register("password")}
                 />
                 {errors.password && (
-                  <p className="text-sm text-red-500">
+                  <p className="text-sm text-destructive">
                     {errors.password.message}
                   </p>
                 )}

@@ -1,9 +1,7 @@
-import React from 'react'
+import PageHeader from "@/component/PageHeader";
 
 function Settings() {
-  return (
-    <div>Settings</div>
-  )
+  return <PageHeader title="Settings" description="Manage your account." />;
 }
 
-export default Settings
+export default Settings;
