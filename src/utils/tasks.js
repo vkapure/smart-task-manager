@@ -46,3 +46,35 @@ export function getVisibleTasks(tasks, { search, status, priority, sort }) {
     })
     .sort(COMPARE_BY[sort]);
 }
+
+export function getTaskStats(tasks) {
+  const stats = {
+    total: tasks.length,
+    todo: 0,
+    "in-progress": 0,
+    done: 0,
+    overdue: 0,
+  };
+  for (const task of tasks) {
+    stats[task.status] += 1;
+    if (isOverdue(task)) {
+      stats.overdue += 1;
+    }
+  }
+  return stats;
+}
+
+// Unfinished tasks that are overdue or due in the next 7 days.
+export function getTasksDueSoon(tasks) {
+  const lastDay = getDateString(7);
+  return tasks
+    .filter(
+      (task) =>
+        task.dueDate && task.status !== "done" && task.dueDate <= lastDay,
+    )
+    .sort(COMPARE_BY["due-date"]);
+}
+
+export function getNewestTasks(tasks) {
+  return tasks.toSorted(compareNewest);
+}
