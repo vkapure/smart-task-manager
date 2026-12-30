@@ -1,113 +1,83 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
-
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import OptionSelect from "@/component/OptionSelect";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import TaskForm from "./TaskForm";
-import { PRIORITY_LABELS, STATUS_LABELS } from "./taskOptions";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { STATUS_LABELS } from "@/utils/taskOptions";
+import DueDate from "./DueDate";
+import PriorityBadge from "./PriorityBadge";
 
-const PRIORITY_VARIANTS = {
-  low: "secondary",
-  medium: "outline",
-  high: "destructive",
-};
+function TaskItem({ task, onUpdate, onEdit, onDelete }) {
+  const [isSaving, setIsSaving] = useState(false);
 
-function TaskItem({ task, onUpdateTask, onDeleteTask }) {
-  const [isEditing, setIsEditing] = useState(false);
-
-  function handleSave(changes) {
-    onUpdateTask(task.id, changes);
-    setIsEditing(false);
-  }
-
-  function handleDelete() {
-    if (window.confirm(`Delete "${task.title}"?`)) {
-      onDeleteTask(task.id);
+  async function handleStatusChange(status) {
+    setIsSaving(true);
+    try {
+      await onUpdate(task.id, { status });
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsSaving(false);
     }
   }
 
-  if (isEditing) {
-    return (
-      <TaskForm
-        task={task}
-        onSubmit={handleSave}
-        onCancel={() => setIsEditing(false)}
-      />
-    );
-  }
-
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <CardTitle>{task.title}</CardTitle>
-            <CardDescription>{task.description}</CardDescription>
+    <li>
+      <Card size="sm">
+        <CardContent className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className="grid min-w-0 flex-1 basis-60 gap-1.5 wrap-anywhere">
+            <h2
+              className={cn(
+                "font-medium",
+                task.status === "done" && "text-muted-foreground line-through",
+              )}
+            >
+              {task.title}
+            </h2>
+            {task.description && (
+              <p className="whitespace-pre-line text-muted-foreground">
+                {task.description}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <PriorityBadge priority={task.priority} />
+              <DueDate task={task} />
+            </div>
           </div>
 
-          <Badge variant={PRIORITY_VARIANTS[task.priority] || "secondary"}>
-            {PRIORITY_LABELS[task.priority] ?? task.priority}
-          </Badge>
-        </div>
-      </CardHeader>
-
-      <CardContent>
-        <Select
-          items={STATUS_LABELS}
-          value={task.status}
-          onValueChange={(status) => onUpdateTask(task.id, { status })}
-        >
-          <SelectTrigger size="sm" aria-label={`Status of ${task.title}`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(STATUS_LABELS).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </CardContent>
-
-      <CardFooter className="justify-end gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={`Edit ${task.title}`}
-          onClick={() => setIsEditing(true)}
-        >
-          <Pencil />
-          Edit
-        </Button>
-
-        <Button
-          variant="destructive"
-          size="sm"
-          aria-label={`Delete ${task.title}`}
-          onClick={handleDelete}
-        >
-          <Trash2 />
-          Delete
-        </Button>
-      </CardFooter>
-    </Card>
+          <div className="flex items-center gap-1">
+            <OptionSelect
+              size="sm"
+              aria-label={`Status of ${task.title}`}
+              options={STATUS_LABELS}
+              value={task.status}
+              onValueChange={handleStatusChange}
+              disabled={isSaving}
+            />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Edit ${task.title}`}
+              onClick={() => onEdit(task)}
+            >
+              <Pencil />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Delete ${task.title}`}
+              onClick={() => onDelete(task)}
+            >
+              <Trash2 />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </li>
   );
 }
 
-export default TaskItem;
+// memo: changing one task or typing in the search box doesn't redraw the rest.
+export default memo(TaskItem);

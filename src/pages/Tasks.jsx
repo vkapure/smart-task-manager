@@ -1,77 +1,141 @@
-import { useEffect, useState } from "react";
-
+import { useDeferredValue, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Plus } from "lucide-react";
+import EmptyState from "@/component/EmptyState";
+import LoadError from "@/component/LoadError";
 import PageHeader from "@/component/PageHeader";
-import TaskForm from "@/component/tasks/TaskForm";
+import PageLoader from "@/component/PageLoader";
+import DeleteTaskDialog from "@/component/tasks/DeleteTaskDialog";
+import TaskDialog from "@/component/tasks/TaskDialog";
+import TaskFilters from "@/component/tasks/TaskFilters";
 import TaskList from "@/component/tasks/TaskList";
-import { loadTasks, saveTasks } from "@/component/tasks/taskStorage";
+import { Button } from "@/components/ui/button";
+import { useTaskDialog } from "@/hooks/useTaskDialog";
+import { useTasks } from "@/hooks/useTasks";
+import {
+  PRIORITY_FILTERS,
+  SORT_OPTIONS,
+  STATUS_FILTERS,
+} from "@/utils/taskOptions";
+import { getVisibleTasks } from "@/utils/tasks";
 
-const initialTasks = [
-  {
-    id: "1",
-    title: "Complete React interview preparation",
-    description: "Revise React hooks and routing",
-    priority: "medium",
-    status: "todo",
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "2",
-    title: "Complete project documentation",
-    description: "Update the project README",
-    priority: "high",
-    status: "in-progress",
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "3",
-    title: "Practice JavaScript",
-    description: "Revise closures and prototypes",
-    priority: "low",
-    status: "todo",
-    createdAt: new Date().toISOString(),
-  },
-];
+// Reads a filter from the URL. Unknown values fall back to the first option.
+function getOption(searchParams, name, options) {
+  const value = searchParams.get(name);
+  return Object.hasOwn(options, value) ? value : Object.keys(options)[0];
+}
 
 function Tasks() {
-  const [tasks, setTasks] = useState(() => loadTasks() ?? initialTasks);
+  const { tasks, status: loadStatus, retry, updateTask } = useTasks();
+  const editDialog = useTaskDialog();
+  const deleteDialog = useTaskDialog();
 
-  useEffect(() => {
-    saveTasks(tasks);
-  }, [tasks]);
+  // The dropdowns live in the URL, so filtered lists can be linked to.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const status = getOption(searchParams, "status", STATUS_FILTERS);
+  const priority = getOption(searchParams, "priority", PRIORITY_FILTERS);
+  const sort = getOption(searchParams, "sort", SORT_OPTIONS);
 
-  function handleAddTask(values) {
-    const newTask = {
-      ...values,
-      id: crypto.randomUUID(),
-      status: "todo",
-      createdAt: new Date().toISOString(),
-    };
-    setTasks((previousTasks) => [...previousTasks, newTask]);
-  }
+  // Deferring the search keeps typing smooth when the list is long.
+  const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
 
-  function handleUpdateTask(id, changes) {
-    setTasks((previousTasks) =>
-      previousTasks.map((task) =>
-        task.id === id ? { ...task, ...changes } : task,
-      ),
+  const visibleTasks = useMemo(
+    () =>
+      getVisibleTasks(tasks, { search: deferredSearch, status, priority, sort }),
+    [tasks, deferredSearch, status, priority, sort],
+  );
+
+  function setFilter(name, value) {
+    setSearchParams(
+      (params) => {
+        params.set(name, value);
+        return params;
+      },
+      { replace: true },
     );
   }
 
-  function handleDeleteTask(id) {
-    setTasks((previousTasks) => previousTasks.filter((task) => task.id !== id));
+  function clearFilters() {
+    setSearch("");
+    setSearchParams(
+      (params) => {
+        params.delete("status");
+        params.delete("priority");
+        return params;
+      },
+      { replace: true },
+    );
+  }
+
+  function renderTasks() {
+    if (loadStatus === "loading") {
+      return <PageLoader />;
+    }
+    if (loadStatus === "error") {
+      return (
+        <LoadError message="Your tasks couldn't be loaded." onRetry={retry} />
+      );
+    }
+    if (tasks.length === 0) {
+      return (
+        <EmptyState
+          title="No tasks yet"
+          description="Create your first task to get started."
+        >
+          <Button onClick={() => editDialog.show(null)}>Create a task</Button>
+        </EmptyState>
+      );
+    }
+    return (
+      <>
+        <TaskFilters
+          search={search}
+          onSearchChange={setSearch}
+          filters={{ status, priority, sort }}
+          onFilterChange={setFilter}
+        />
+        <p aria-live="polite" className="text-sm text-muted-foreground">
+          Showing {visibleTasks.length} of {tasks.length}{" "}
+          {tasks.length === 1 ? "task" : "tasks"}
+        </p>
+        {visibleTasks.length > 0 ? (
+          <TaskList
+            tasks={visibleTasks}
+            onUpdate={updateTask}
+            onEdit={editDialog.show}
+            onDelete={deleteDialog.show}
+          />
+        ) : (
+          <EmptyState
+            title="No matching tasks"
+            description="Try another search or clear the filters."
+          >
+            <Button variant="outline" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          </EmptyState>
+        )}
+      </>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="My Tasks" description="Manage and track your tasks." />
+    <div className="grid gap-5">
+      <PageHeader title="My Tasks" description="Manage and track your tasks.">
+        <Button
+          disabled={loadStatus !== "ready"}
+          onClick={() => editDialog.show(null)}
+        >
+          <Plus />
+          New task
+        </Button>
+      </PageHeader>
 
-      <TaskForm onSubmit={handleAddTask} />
+      {renderTasks()}
 
-      <TaskList
-        tasks={tasks}
-        onUpdateTask={handleUpdateTask}
-        onDeleteTask={handleDeleteTask}
-      />
+      <TaskDialog {...editDialog.dialogProps} />
+      <DeleteTaskDialog {...deleteDialog.dialogProps} />
     </div>
   );
 }
