@@ -1,28 +1,18 @@
 import TaskItem from "./TaskItem";
 
-function TaskList({ tasks, onUpdateTask, onDeleteTask }) {
-  if (tasks.length === 0) {
-    return (
-      <div className="py-10 text-center">
-        <h3 className="font-semibold">No tasks yet</h3>
-        <p className="text-sm text-muted-foreground">
-          Create your first task to get started.
-        </p>
-      </div>
-    );
-  }
-
+function TaskList({ tasks, onUpdate, onEdit, onDelete }) {
   return (
-    <div className="grid gap-4">
+    <ul className="grid gap-3">
       {tasks.map((task) => (
         <TaskItem
           key={task.id}
           task={task}
-          onUpdateTask={onUpdateTask}
-          onDeleteTask={onDeleteTask}
+          onUpdate={onUpdate}
+          onEdit={onEdit}
+          onDelete={onDelete}
         />
       ))}
-    </div>
+    </ul>
   );
 }
 

@@ -1,106 +1,96 @@
-import { useId, useState } from "react";
-
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import FormError from "@/component/FormError";
+import SelectField from "@/component/SelectField";
+import TextField from "@/component/TextField";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { PRIORITY_LABELS } from "./taskOptions";
+import { Textarea } from "@/components/ui/textarea";
+import { PRIORITY_LABELS, STATUS_LABELS } from "@/utils/taskOptions";
+import { taskSchema } from "@/utils/validation";
 
 // Creates a task, or edits one when `task` is passed.
 function TaskForm({ task, onSubmit, onCancel }) {
-  const id = useId();
-  const [title, setTitle] = useState(task?.title ?? "");
-  const [description, setDescription] = useState(task?.description ?? "");
-  const [priority, setPriority] = useState(task?.priority ?? "medium");
-  const isEditing = Boolean(task);
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(taskSchema),
+    defaultValues: {
+      title: task?.title ?? "",
+      description: task?.description ?? "",
+      priority: task?.priority ?? "medium",
+      status: task?.status ?? "todo",
+      dueDate: task?.dueDate ?? "",
+    },
+  });
 
-  function handleSubmit(event) {
-    event.preventDefault();
-
-    if (!title.trim()) {
-      return;
-    }
-
-    onSubmit({
-      title: title.trim(),
-      description: description.trim(),
-      priority,
-    });
-
-    if (!isEditing) {
-      setTitle("");
-      setDescription("");
-      setPriority("medium");
+  async function save(values) {
+    try {
+      await onSubmit(values);
+    } catch (error) {
+      setError("root", { message: error.message });
     }
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      aria-label={isEditing ? "Edit task" : "Create new task"}
-      className="space-y-4 rounded-lg border p-5"
-    >
-      <h2 className="text-lg font-semibold">
-        {isEditing ? "Edit Task" : "Create New Task"}
-      </h2>
-
-      <div className="space-y-2">
-        <Label htmlFor={`${id}-title`}>Task Title *</Label>
-        <Input
-          id={`${id}-title`}
-          placeholder="Enter task title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          autoFocus={isEditing}
+    <form onSubmit={handleSubmit(save)} noValidate className="grid gap-4">
+      <FormError error={errors.root} />
+      <TextField
+        label="Title"
+        placeholder="What needs to be done?"
+        error={errors.title}
+        {...register("title")}
+      />
+      <TextField
+        as={Textarea}
+        label="Description"
+        placeholder="Add more detail (optional)"
+        error={errors.description}
+        {...register("description")}
+      />
+      <div className="grid grid-cols-2 gap-4">
+        <Controller
+          name="priority"
+          control={control}
+          render={({ field }) => (
+            <SelectField
+              label="Priority"
+              options={PRIORITY_LABELS}
+              value={field.value}
+              onValueChange={field.onChange}
+            />
+          )}
+        />
+        <Controller
+          name="status"
+          control={control}
+          render={({ field }) => (
+            <SelectField
+              label="Status"
+              options={STATUS_LABELS}
+              value={field.value}
+              onValueChange={field.onChange}
+            />
+          )}
         />
       </div>
-
-      <div className="space-y-2">
-        <Label htmlFor={`${id}-description`}>Description</Label>
-        <Textarea
-          id={`${id}-description`}
-          placeholder="Enter task description"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor={`${id}-priority`}>Priority</Label>
-        <Select
-          items={PRIORITY_LABELS}
-          value={priority}
-          onValueChange={setPriority}
-        >
-          <SelectTrigger id={`${id}-priority`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="flex gap-2">
-        <Button type="submit" disabled={!title.trim()}>
-          {isEditing ? "Save Changes" : "Add Task"}
+      <TextField
+        label="Due date"
+        type="date"
+        max="9999-12-31"
+        error={errors.dueDate}
+        {...register("dueDate")}
+      />
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" disabled={isSubmitting} onClick={onCancel}>
+          Cancel
         </Button>
-        {isEditing && (
-          <Button variant="outline" onClick={onCancel}>
-            Cancel
-          </Button>
-        )}
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Saving..." : task ? "Save changes" : "Add task"}
+        </Button>
       </div>
     </form>
   );

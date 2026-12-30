@@ -75,6 +75,10 @@ function toUserResponse({ id, name, email }) {
   return { id, name, email };
 }
 
+function toTaskResponse({ owner_id: _ownerId, ...task }) {
+  return task;
+}
+
 function findUserByEmail(db, email) {
   return db.users.find(
     (user) => user.email.toLowerCase() === email.toLowerCase(),
@@ -120,11 +124,38 @@ const publicRoutes = {
 
 const privateRoutes = {
   "GET /auth/me": ({ user }) => ok(toUserResponse(user)),
+
+  "GET /tasks": ({ db, user }) => {
+    const tasks = db.tasks.filter((task) => task.owner_id === user.id);
+    return ok(tasks.map(toTaskResponse));
+  },
+
+  "POST /tasks": ({ db, user, body }) => {
+    const task = {
+      ...body,
+      id: db.nextId++,
+      owner_id: user.id,
+      created_at: new Date().toISOString(),
+    };
+    db.tasks.push(task);
+    return ok(toTaskResponse(task), 201);
+  },
+
+  "PATCH /tasks/:id": ({ task, body }) => {
+    Object.assign(task, body);
+    return ok(toTaskResponse(task));
+  },
+
+  "DELETE /tasks/:id": ({ db, task }) => {
+    db.tasks.splice(db.tasks.indexOf(task), 1);
+    return ok(null, 204);
+  },
 };
 
 export async function handleRequest({ method, path, body, token }) {
   const db = loadDatabase();
-  const route = `${method} ${path}`;
+  const taskId = path.match(/^\/tasks\/(.+)$/)?.[1];
+  const route = taskId ? `${method} /tasks/:id` : `${method} ${path}`;
 
   let response;
   if (publicRoutes[route]) {
@@ -134,7 +165,13 @@ export async function handleRequest({ method, path, body, token }) {
     if (!user) {
       return fail(401, "Your session has expired. Please log in again.");
     }
-    response = privateRoutes[route]({ db, user, body });
+    const task = db.tasks.find(
+      ({ id, owner_id }) => String(id) === taskId && owner_id === user.id,
+    );
+    if (taskId && !task) {
+      return fail(404, "Task not found.");
+    }
+    response = privateRoutes[route]({ db, user, task, body });
   }
 
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PRIORITY_LABELS, STATUS_LABELS } from "./taskOptions";
 
 const name = z.string().trim().min(1, "Enter your name");
 const email = z.email("Enter a valid email address");
@@ -26,3 +27,15 @@ export const forgotPasswordSchema = z.object({ email });
 export const resetPasswordSchema = z
   .object({ newPassword, confirmPassword: z.string() })
   .refine(passwordsMatch, passwordsMatchError);
+
+export const taskSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Enter a title")
+    .max(120, "Use at most 120 characters"),
+  description: z.string().trim().max(1000, "Use at most 1000 characters"),
+  priority: z.enum(Object.keys(PRIORITY_LABELS)),
+  status: z.enum(Object.keys(STATUS_LABELS)),
+  dueDate: z.string(),
+});
