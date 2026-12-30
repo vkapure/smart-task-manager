@@ -1,121 +1,73 @@
 import { useForm } from "react-hook-form";
-import { useState, useContext } from "react";
-import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { useNavigate } from "react-router-dom";
-import { AuthContext } from "@/context/AuthContext";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Link } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
+import AuthCard from "@/component/AuthCard";
+import FormError from "@/component/FormError";
+import TextField from "@/component/TextField";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { loginSchema } from "@/utils/validation";
 
-const MOCK_USER = {
-  email: "test@example.com",
-  password: "12345678",
-};
-
-const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
-});
-const Login = () => {
-  const { login } = useContext(AuthContext);
-  const [loginError, setLoginError] = useState("");
-  const navigate = useNavigate();
+function Login() {
+  const { login } = useAuth();
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
-  } = useForm({
-    resolver: zodResolver(loginSchema),
-  });
-  const onSubmit = async (data) => {
-    setLoginError("");
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    if (
-      data.email === MOCK_USER.email &&
-      data.password === MOCK_USER.password
-    ) {
-      login();
-      setLoginError("");
-      navigate("/dashboard", { replace: true });
-    } else {
-      setLoginError("Invalid email and Password");
+  } = useForm({ resolver: zodResolver(loginSchema) });
+
+  async function onSubmit(values) {
+    try {
+      await login(values); // PublicRoute then redirects into the app
+    } catch (error) {
+      setError("root", { message: error.message });
     }
-  };
+  }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-muted p-4">
-      <Card className="w-full max-w-sm">
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <CardHeader>
-            <CardTitle>Login to your account</CardTitle>
-            <CardDescription>
-              Enter your email below to login to your account
-            </CardDescription>
-            <CardAction>
-              <Button variant="link">Sign Up</Button>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                {loginError && (
-                  <p className="text-sm text-destructive">{loginError}</p>
-                )}
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  {...register("email")}
-                />
-                {errors.email && (
-                  <p className="text-sm text-destructive">{errors.email.message}</p>
-                )}
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                  <a
-                    href="#"
-                    className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
-                  >
-                    Forgot your password?
-                  </a>
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  {...register("password")}
-                />
-                {errors.password && (
-                  <p className="text-sm text-destructive">
-                    {errors.password.message}
-                  </p>
-                )}
-              </div>
-            </div>
-          </CardContent>
-          <CardFooter className="flex-col gap-2">
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? "Logging in..." : "Login"}
-            </Button>
-            <Button variant="outline" className="w-full">
-              Login with Google
-            </Button>
-          </CardFooter>
-        </form>
-      </Card>
-    </div>
+    <AuthCard
+      title="Login to your account"
+      description="Enter your email below to login to your account"
+    >
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="grid gap-5"
+      >
+        <FormError error={errors.root} />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          placeholder="m@example.com"
+          error={errors.email}
+          {...register("email")}
+        />
+        <TextField
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password}
+          {...register("password")}
+        />
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Logging in..." : "Login"}
+        </Button>
+        <div className="flex justify-between text-sm">
+          <Link to="/signup" className="underline-offset-4 hover:underline">
+            Create an account
+          </Link>
+          <Link
+            to="/forgot-password"
+            className="text-muted-foreground underline-offset-4 hover:underline"
+          >
+            Forgot your password?
+          </Link>
+        </div>
+      </form>
+    </AuthCard>
   );
-};
+}
+
 export default Login;

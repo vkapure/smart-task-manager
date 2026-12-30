@@ -1,19 +1,31 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import Login from "../pages/Login";
-import Dashboard from "../pages/Dashboard";
-import NotFound from "../pages/NotFound";
-import Tasks from "../pages/Tasks";
-import AppLayout from "../layouts/AppLayout";
-import Settings from "../pages/Settings";
+import AppLayout from "@/layouts/AppLayout";
+import AuthLayout from "@/layouts/AuthLayout";
+import Dashboard from "@/pages/Dashboard";
+import ForgotPassword from "@/pages/ForgotPassword";
+import Login from "@/pages/Login";
+import NotFound from "@/pages/NotFound";
+import ResetPassword from "@/pages/ResetPassword";
+import Settings from "@/pages/Settings";
+import Signup from "@/pages/Signup";
+import Tasks from "@/pages/Tasks";
 import ProtectedRoute from "./ProtectedRoute";
 import PublicRoute from "./PublicRoute";
+
 function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route element={<PublicRoute />}>
-          <Route path="/login" element={<Login />} />
+
+        <Route element={<AuthLayout />}>
+          <Route element={<PublicRoute />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+          </Route>
+          {/* Reset links must also work for someone who is logged in. */}
+          <Route path="/reset-password" element={<ResetPassword />} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
@@ -23,6 +35,7 @@ function AppRoutes() {
             <Route path="/settings" element={<Settings />} />
           </Route>
         </Route>
+
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
