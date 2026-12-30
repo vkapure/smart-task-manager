@@ -4,7 +4,6 @@ import { Navigate, Outlet } from "react-router-dom";
 
 function PublicRoute() {
   const { isAuthenticated } = useContext(AuthContext);
-  console.log("PublicRoute:", isAuthenticated);
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
   }

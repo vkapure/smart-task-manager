@@ -1,9 +1,7 @@
-import React from 'react'
+import PageHeader from "@/component/PageHeader";
 
-const Dashboard = () => {
-  return (
-    <div>Dashboard</div>
-  )
+function Dashboard() {
+  return <PageHeader title="Dashboard" description="Your tasks at a glance." />;
 }
 
-export default Dashboard
+export default Dashboard;

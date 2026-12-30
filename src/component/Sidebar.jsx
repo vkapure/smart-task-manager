@@ -1,14 +1,12 @@
-import React from 'react'
-import { NavLink } from "react-router-dom";
+import NavLinks from "./NavLinks";
 
+// Shown from the "md" screen size up. Smaller screens use MobileNav instead.
 function Sidebar() {
   return (
-     <aside>
-      <NavLink to="/dashboard">Dashboard</NavLink>
-      <NavLink to="/tasks">Tasks</NavLink>
-      <NavLink to="/settings">Settings</NavLink>
+    <aside className="sticky top-16 hidden h-[calc(100svh-4rem)] w-56 shrink-0 border-r bg-sidebar md:block">
+      <NavLinks />
     </aside>
-  )
+  );
 }
 
-export default Sidebar
+export default Sidebar;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import PageHeader from "@/component/PageHeader";
 import TaskForm from "@/component/tasks/TaskForm";
 import TaskList from "@/component/tasks/TaskList";
 import { loadTasks, saveTasks } from "@/component/tasks/taskStorage";
@@ -61,13 +62,8 @@ function Tasks() {
   }
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-bold">My Tasks</h1>
-        <p className="text-muted-foreground">
-          Manage and track your tasks.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="My Tasks" description="Manage and track your tasks." />
 
       <TaskForm onSubmit={handleAddTask} />
 
