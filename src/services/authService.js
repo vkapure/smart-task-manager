@@ -25,3 +25,12 @@ export function resetPassword({ token, newPassword }) {
   const body = { token, new_password: newPassword };
   return request("/auth/reset-password", { method: "POST", body, auth: false });
 }
+
+export function updateProfile({ name, email }) {
+  return request("/auth/me", { method: "PATCH", body: { name, email } });
+}
+
+export function changePassword({ currentPassword, newPassword }) {
+  const body = { current_password: currentPassword, new_password: newPassword };
+  return request("/auth/change-password", { method: "POST", body });
+}

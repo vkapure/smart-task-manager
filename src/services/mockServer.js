@@ -125,6 +125,23 @@ const publicRoutes = {
 const privateRoutes = {
   "GET /auth/me": ({ user }) => ok(toUserResponse(user)),
 
+  "PATCH /auth/me": ({ db, user, body }) => {
+    const emailOwner = findUserByEmail(db, body.email);
+    if (emailOwner && emailOwner !== user) {
+      return fail(409, EMAIL_TAKEN);
+    }
+    Object.assign(user, body);
+    return ok(toUserResponse(user));
+  },
+
+  "POST /auth/change-password": ({ user, body }) => {
+    if (user.password !== body.current_password) {
+      return fail(400, "Your current password is incorrect.");
+    }
+    user.password = body.new_password;
+    return ok(null, 204);
+  },
+
   "GET /tasks": ({ db, user }) => {
     const tasks = db.tasks.filter((task) => task.owner_id === user.id);
     return ok(tasks.map(toTaskResponse));

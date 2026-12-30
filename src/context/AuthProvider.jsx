@@ -10,18 +10,21 @@ import { AuthContext } from "./AuthContext";
 
 function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  // "loading" while a saved session is restored, "error" if that failed
+  // "loading" while a saved session is restored, "error" if that failed,
+  // "logged-out" after the user chose to log out, otherwise "ready"
   const [status, setStatus] = useState(() => (getToken() ? "loading" : "ready"));
 
-  const logout = useCallback(() => {
+  const endSession = useCallback((nextStatus) => {
     clearToken();
     setUser(null);
-    setStatus("ready");
+    setStatus(nextStatus);
   }, []);
 
+  const logout = useCallback(() => endSession("logged-out"), [endSession]);
+
   useEffect(() => {
-    onUnauthorized(logout);
-  }, [logout]);
+    onUnauthorized(() => endSession("ready"));
+  }, [endSession]);
 
   // Loads the account that the saved token belongs to.
   useEffect(() => {
@@ -38,7 +41,7 @@ function AuthProvider({ children }) {
         }
       },
       (error) => {
-        // An expired session (401) was already logged out by onUnauthorized.
+        // onUnauthorized has already ended an expired session (401).
         if (!ignore && error.status !== 401) {
           setStatus("error");
         }
@@ -71,9 +74,13 @@ function AuthProvider({ children }) {
     [login],
   );
 
+  const updateProfile = useCallback(async (values) => {
+    setUser(await authService.updateProfile(values));
+  }, []);
+
   const value = useMemo(
-    () => ({ user, status, login, signup, logout, retry }),
-    [user, status, login, signup, logout, retry],
+    () => ({ user, status, login, signup, logout, retry, updateProfile }),
+    [user, status, login, signup, logout, retry, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
