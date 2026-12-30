@@ -1,16 +1,50 @@
-# React + Vite
+# Smart Task Manager
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A task manager built with React, Vite, Tailwind CSS and shadcn/ui.
 
-Currently, two official plugins are available:
+- Sign up, log in, reset your password and edit your profile
+- Create, edit and delete tasks with a priority, status and due date
+- Search, filter and sort your tasks
+- Dashboard with totals, progress and what's due soon
+- Light and dark mode, on desktop and phone
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Getting started
 
-## React Compiler
+```sh
+npm install
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Open http://localhost:5173 and log in with `test@example.com` and `12345678`, or
+sign up.
 
-## Expanding the Oxlint configuration
+This is **demo mode**: there is no backend, and everything is saved in your
+browser. Passwords are saved as plain text, so don't use a real one.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Using a real API
+
+Copy `.env.example` to `.env.local`, set `VITE_API_URL` to the address of the API
+and restart `npm run dev`. [docs/API.md](docs/API.md) describes what the API has
+to do.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the app for development |
+| `npm run lint` | Checks the code for mistakes |
+| `npm run build` | Builds the app into `dist` |
+| `npm run preview` | Runs the built app |
+
+## Where things are
+
+| Folder in `src` | What's in it |
+| --- | --- |
+| `pages` | One file per page |
+| `route` | Which URL shows which page, and who may see it |
+| `layouts` | The frame around the pages |
+| `component` | The app's own components |
+| `components/ui` | shadcn/ui components |
+| `context`, `hooks` | Shared state: the user, the tasks and the theme |
+| `services` | All communication with the API, and the demo server |
+| `utils` | Validation, dates, and task filtering and sorting |

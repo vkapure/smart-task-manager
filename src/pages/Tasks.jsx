@@ -96,7 +96,7 @@ function Tasks() {
           onFilterChange={setFilter}
         />
         <p aria-live="polite" className="text-sm text-muted-foreground">
-          Showing {visibleTasks.length} of {tasks.length}{" "}
+          {visibleTasks.length} of {tasks.length}{" "}
           {tasks.length === 1 ? "task" : "tasks"}
         </p>
         {visibleTasks.length > 0 ? (

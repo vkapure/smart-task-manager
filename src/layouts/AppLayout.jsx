@@ -3,6 +3,7 @@ import ErrorBoundary from "@/component/ErrorBoundary";
 import Footer from "@/component/Footer";
 import Header from "@/component/Header";
 import Sidebar from "@/component/Sidebar";
+import { Toaster } from "@/components/ui/sonner";
 import TasksProvider from "@/context/TasksProvider";
 
 function AppLayout() {
@@ -25,6 +26,7 @@ function AppLayout() {
           <Footer />
         </div>
       </div>
+      <Toaster />
     </div>
   );
 }
